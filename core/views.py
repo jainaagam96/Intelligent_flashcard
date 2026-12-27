@@ -155,6 +155,19 @@ def due_cards(request):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+def requeue_cards(request):
+    cards=request.user.cards.all()
+    subject=str(request.data.get('subject','')).strip()
+    topic=str(request.data.get('topic','')).strip()
+    if subject:
+        cards=cards.filter(topic__subject=subject)
+    if topic:
+        cards=cards.filter(topic__name=topic)
+    count=cards.update(due_at=timezone.now())
+    return Response({'count':count})
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
 def review(request,pk):
     c=Card.objects.filter(id=pk,user=request.user).first()
     if not c:return Response({'error':'Card not found'},status=404)

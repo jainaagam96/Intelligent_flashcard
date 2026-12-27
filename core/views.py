@@ -141,6 +141,12 @@ def card_detail(request,pk):
 @permission_classes([IsAuthenticated])
 def due_cards(request):
     now=timezone.now(); due=request.user.cards.filter(due_at__lte=now)
+    subject=request.query_params.get('subject','').strip()
+    topic=request.query_params.get('topic','').strip()
+    if subject:
+        due=due.filter(topic__subject=subject)
+    if topic:
+        due=due.filter(topic__name=topic)
     qs=due.select_related('topic','source').order_by('due_at','reps','id')
     limit=Profile.objects.get_or_create(user=request.user)[0].daily_review_limit
     counts={state:0 for state,_ in Card.STATES}

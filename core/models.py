@@ -59,6 +59,15 @@ class MainsSubmission(models.Model):
     question=models.TextField(); answer=models.TextField(); marks=models.FloatField(default=0); max_marks=models.PositiveIntegerField(default=10)
     evaluation=models.JSONField(default=dict); created_at=models.DateTimeField(auto_now_add=True)
 
+class ModelAnswer(models.Model):
+    user=models.ForeignKey(User,on_delete=models.CASCADE,related_name='model_answers')
+    question=models.TextField()
+    answer=models.TextField()
+    demand_summary=models.TextField(blank=True)
+    max_marks=models.PositiveIntegerField(default=10)
+    word_count=models.PositiveIntegerField(default=0)
+    created_at=models.DateTimeField(auto_now_add=True)
+
 class MemoryItem(models.Model):
     TYPES=[('intro','Introduction'),('example','Example'),('case','Case/Committee'),('keyword','Keyword'),('conclusion','Conclusion')]
     user=models.ForeignKey(User,on_delete=models.CASCADE,related_name='memory_items')

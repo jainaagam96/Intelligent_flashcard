@@ -200,9 +200,38 @@ def mains_model_answer(request):
     if not question: return Response({'error':'A Mains question is required.'},status=400)
     try:
         result=generate_model_answer(question,max_marks)
-        return Response({**result,'max_marks':max_marks})
+        saved=ModelAnswer.objects.create(
+            user=request.user,
+            question=question,
+            answer=result['answer'],
+            demand_summary=result.get('demand_summary',''),
+            max_marks=max_marks,
+            word_count=result.get('word_count',len(result['answer'].split())),
+        )
+        return Response({**result,'id':saved.id,'max_marks':max_marks,'created_at':saved.created_at.isoformat()})
     except Exception as exc:
         return Response({'error':str(exc)},status=502)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def mains_model_answers(request):
+    qs=request.user.model_answers.all()
+    query=request.query_params.get('q','').strip()
+    if query:
+        from django.db.models import Q
+        qs=qs.filter(Q(question__icontains=query)|Q(answer__icontains=query))
+    try: limit=max(1,min(100,int(request.query_params.get('limit',5))))
+    except (TypeError,ValueError): limit=5
+    qs=qs.order_by('-created_at')[:limit]
+    return Response([{
+        'id':a.id,
+        'question':a.question,
+        'answer':a.answer,
+        'demand_summary':a.demand_summary,
+        'max_marks':a.max_marks,
+        'word_count':a.word_count,
+        'created_at':a.created_at.isoformat(),
+    } for a in qs])
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
